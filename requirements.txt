@@ -1,0 +1,17 @@
+tensorflow>=2.16.0
+fastapi~=0.129.0
+uvicorn[standard]
+python-multipart
+pillow~=12.1.1
+pyyaml~=6.0.3
+pytest~=9.0.2
+numpy~=1.26.4
+python-dotenv~=1.2.1
+kaggle~=1.6.0
+mlflow>=2.13.0          # ✅ NEW: required for experiment tracking
+requests>=2.28.0
+mlflow-skinny~=3.9.0
+requests~=2.32.5
+matplotlib~=3.10.8
+protobuf~=6.33.5
+scikit-learn~=1.8.0

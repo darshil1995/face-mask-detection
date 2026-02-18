@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GuardAI | Face Mask Detection</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:        #080c14;
+            --surface:   #0d1424;
+            --border:    rgba(99, 179, 237, 0.15);
+            --accent:    #63b3ed;
+            --accent2:   #9f7aea;
+            --success:   #48bb78;
+            --danger:    #fc8181;
+            --text:      #e2e8f0;
+            --muted:     #64748b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            /* Subtle grid background */
+            background-image:
+                linear-gradient(rgba(99,179,237,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99,179,237,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 0 60px rgba(99,179,237,0.06), 0 24px 48px rgba(0,0,0,0.4);
+            animation: fadeUp 0.5s ease both;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Header ── */
+        .header { text-align: center; margin-bottom: 2rem; }
+
+        .logo {
+            font-family: 'Syne', sans-serif;
+            font-size: 2.8rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .tagline {
+            color: var(--muted);
+            font-size: 0.875rem;
+            font-weight: 300;
+            margin-top: 0.35rem;
+            letter-spacing: 0.5px;
+        }
+
+        /* ── Upload zone ── */
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: 16px;
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .drop-zone:hover, .drop-zone.drag-over {
+            border-color: var(--accent);
+            background: rgba(99,179,237,0.04);
+        }
+
+        .drop-zone input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        .upload-icon {
+            width: 52px; height: 52px;
+            background: rgba(99,179,237,0.1);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 1rem;
+            transition: transform 0.25s ease;
+        }
+
+        .drop-zone:hover .upload-icon { transform: scale(1.1); }
+
+        .upload-icon svg { width: 24px; height: 24px; color: var(--accent); }
+
+        .upload-title {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .upload-subtitle {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 0.3rem;
+        }
+
+        /* ── Preview ── */
+        #preview-container {
+            display: none;
+            margin-top: 1.25rem;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        #preview-img {
+            width: 100%;
+            max-height: 280px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .preview-clear {
+            position: absolute;
+            top: 8px; right: 8px;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 50%;
+            width: 28px; height: 28px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .preview-clear:hover { background: rgba(252,129,129,0.5); }
+
+        /* ── Button ── */
+        #predict-btn {
+            width: 100%;
+            margin-top: 1.25rem;
+            padding: 0.875rem;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            font-family: 'Syne', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.15s;
+        }
+
+        #predict-btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+        #predict-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+        /* ── Spinner ── */
+        .spinner {
+            display: inline-block;
+            width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Result ── */
+        #result-box {
+            display: none;
+            margin-top: 1.25rem;
+            padding: 1.25rem 1.5rem;
+            border-radius: 14px;
+            animation: fadeUp 0.3s ease both;
+        }
+
+        #result-box.with-mask {
+            background: rgba(72,187,120,0.08);
+            border: 1px solid rgba(72,187,120,0.3);
+        }
+
+        #result-box.without-mask {
+            background: rgba(252,129,129,0.08);
+            border: 1px solid rgba(252,129,129,0.3);
+        }
+
+        .result-label {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .result-label.with-mask    { color: var(--success); }
+        .result-label.without-mask { color: var(--danger); }
+
+        .result-confidence {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 0.35rem;
+        }
+
+        /* ── Confidence bar ── */
+        .conf-bar-bg {
+            height: 6px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 99px;
+            margin-top: 0.75rem;
+            overflow: hidden;
+        }
+
+        .conf-bar-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+        }
+
+        .conf-bar-fill.with-mask    { background: var(--success); }
+        .conf-bar-fill.without-mask { background: var(--danger); }
+
+        /* ── Error ── */
+        #error-box {
+            display: none;
+            margin-top: 1.25rem;
+            padding: 1rem 1.25rem;
+            background: rgba(252,129,129,0.08);
+            border: 1px solid rgba(252,129,129,0.25);
+            border-radius: 12px;
+            font-size: 0.85rem;
+            color: var(--danger);
+        }
+
+        /* ── Footer ── */
+        .footer {
+            text-align: center;
+            margin-top: 1.75rem;
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">GuardAI</div>
+            <p class="tagline">Face Mask Detection — Powered by MobileNetV2</p>
+        </div>
+
+        <!-- Upload zone -->
+        <div class="drop-zone" id="drop-zone">
+            <input type="file" id="imageInput" accept="image/*">
+            <div class="upload-icon">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                </svg>
+            </div>
+            <p class="upload-title">Click to upload or drag &amp; drop</p>
+            <p class="upload-subtitle">PNG, JPG or JPEG &nbsp;·&nbsp; Max 5 MB</p>
+        </div>
+
+        <!-- Image preview -->
+        <div id="preview-container">
+            <img id="preview-img" alt="Preview">
+            <button class="preview-clear" id="clear-btn" title="Remove image">✕</button>
+        </div>
+
+        <!-- Predict button -->
+        <button id="predict-btn" disabled>Analyse Image</button>
+
+        <!-- Result -->
+        <div id="result-box">
+            <div class="result-label" id="result-label"></div>
+            <div class="result-confidence" id="result-confidence"></div>
+            <div class="conf-bar-bg">
+                <div class="conf-bar-fill" id="conf-bar"></div>
+            </div>
+        </div>
+
+        <!-- Error -->
+        <div id="error-box" id="error-box"></div>
+
+        <p class="footer">Upload a clear face photo for best results</p>
+    </div>
+
+    <script>
+        const input        = document.getElementById('imageInput');
+        const dropZone     = document.getElementById('drop-zone');
+        const previewBox   = document.getElementById('preview-container');
+        const previewImg   = document.getElementById('preview-img');
+        const clearBtn     = document.getElementById('clear-btn');
+        const predictBtn   = document.getElementById('predict-btn');
+        const resultBox    = document.getElementById('result-box');
+        const resultLabel  = document.getElementById('result-label');
+        const resultConf   = document.getElementById('result-confidence');
+        const confBar      = document.getElementById('conf-bar');
+        const errorBox     = document.getElementById('error-box');
+
+        let selectedFile = null;
+
+        // ── Drag & drop visual feedback ──────────────────────────────────────
+        dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+        dropZone.addEventListener('dragleave', ()  => dropZone.classList.remove('drag-over'));
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+        });
+
+        // ── File input change ─────────────────────────────────────────────────
+        input.addEventListener('change', () => {
+            if (input.files[0]) handleFile(input.files[0]);
+        });
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showError('Please upload a valid image file (PNG, JPG, JPEG).');
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                showError('File is too large. Maximum size is 5 MB.');
+                return;
+            }
+
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = e => {
+                previewImg.src = e.target.result;
+                previewBox.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+
+            predictBtn.disabled = false;
+            hideResult();
+            hideError();
+        }
+
+        // ── Clear image ───────────────────────────────────────────────────────
+        clearBtn.addEventListener('click', () => {
+            selectedFile = null;
+            input.value  = '';
+            previewBox.style.display = 'none';
+            predictBtn.disabled = true;
+            hideResult();
+            hideError();
+        });
+
+        // ── Predict ───────────────────────────────────────────────────────────
+        predictBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            // Show loading state
+            predictBtn.disabled  = true;
+            predictBtn.innerHTML = '<span class="spinner"></span>Analysing...';
+            hideResult();
+            hideError();
+
+            try {
+                const formData = new FormData();
+                formData.append('file', selectedFile);
+
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body:   formData,
+                });
+
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    throw new Error(err.detail || `Server error ${response.status}`);
+                }
+
+                const data = await response.json();
+                showResult(data.prediction, data.confidence);
+
+            } catch (err) {
+                showError(err.message || 'Could not connect to the server. Is uvicorn running?');
+            } finally {
+                predictBtn.disabled  = false;
+                predictBtn.innerHTML = 'Analyse Image';
+            }
+        });
+
+        // ── Helpers ───────────────────────────────────────────────────────────
+        function showResult(prediction, confidence) {
+            const isWithMask = prediction === 'With Mask';
+            const cls        = isWithMask ? 'with-mask' : 'without-mask';
+            const emoji      = isWithMask ? '✅' : '⚠️';
+            const pct        = (confidence * 100).toFixed(1);
+
+            resultBox.className   = ``;         // clear old classes
+            resultBox.classList.add(cls);
+            resultLabel.className = `result-label ${cls}`;
+            confBar.className     = `conf-bar-fill ${cls}`;
+
+            resultLabel.textContent = `${emoji}  ${prediction}`;
+            resultConf.textContent  = `Confidence: ${pct}%`;
+            confBar.style.width     = `${pct}%`;
+
+            resultBox.style.display = 'block';
+        }
+
+        function hideResult() { resultBox.style.display = 'none'; }
+
+        function showError(msg) {
+            errorBox.textContent    = `⚠️  ${msg}`;
+            errorBox.style.display  = 'block';
+        }
+
+        function hideError() { errorBox.style.display = 'none'; }
+    </script>
+</body>
+</html>

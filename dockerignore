@@ -1,0 +1,45 @@
+# Keep the Docker image lean — exclude everything not needed at runtime
+
+# Credentials
+.env
+.env.*
+
+# Development files
+.venv/
+venv/
+.git/
+.gitignore
+*.md
+
+# Training data — not needed at inference time
+artifacts/data_ingestion/
+
+# MLflow runs — not needed in the container
+mlruns/
+
+# Logs
+logs/
+*.log
+
+# Tests
+tests/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp
+*.tmp
+*.bak
+temp/
+tmp/

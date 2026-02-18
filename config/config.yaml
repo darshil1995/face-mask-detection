@@ -1,0 +1,40 @@
+artifacts_root: artifacts
+
+data_ingestion:
+  dataset_download_url: "omkargurav/face-mask-dataset"
+  local_zip_file: "artifacts/data_ingestion/face-mask-dataset.zip"
+  unzip_dir: "artifacts/data_ingestion/raw_data"
+  expected_folders: ["with_mask", "without_mask"]
+
+data_transformation:
+  img_size: [128, 128]
+  batch_size: 32
+  validation_split: 0.2
+  rescale_factor: 255.0
+  random_flip: "horizontal"
+  random_rotation: 0.1
+  random_zoom: 0.1
+
+model_trainer:
+  img_size: [128, 128]
+  model_name: "MobileNetV2"
+  weights: "imagenet"
+  include_top: false
+  learning_rate: 0.001
+  epochs: 10
+  classes: 2
+  dense_units: 128
+  dropout_rate: 0.3
+  trained_model_path: "artifacts/models/mask_detector.keras"
+
+# MLflow experiment tracking configuration
+mlflow:
+  experiment_name: "face_mask_detection"
+  run_name: "mobilenetv2_baseline"
+  tracking_uri: "mlruns"    # Local filesystem. Swap to e.g. "http://localhost:5000" for remote server
+  register_model_name: "FaceMaskDetector"
+
+api_settings:
+  host: "0.0.0.0"
+  port: 8000
+  class_names: ["With Mask", "Without Mask"]
